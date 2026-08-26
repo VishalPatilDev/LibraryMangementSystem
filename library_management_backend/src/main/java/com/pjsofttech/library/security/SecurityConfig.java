@@ -4,9 +4,11 @@ import com.pjsofttech.library.service.UserDetailsServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -16,6 +18,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
     @Autowired
     private UserDetailsServiceImpl userDetailsService;
@@ -27,11 +30,28 @@ public class SecurityConfig {
         return http.csrf(c->c.disable())
                 .authenticationManager(authenticationManager())
                 .authorizeHttpRequests(auth->
-                        auth.requestMatchers("/pjsofttech/library/**")
+                        auth.requestMatchers("/pjsofttech/library/health",
+                                        "/pjsofttech/library/register",
+                                "/pjsofttech/library/login")
                         .permitAll()
-                        .anyRequest().authenticated()
-                )
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/pjsofttech/library/user/*/role"
+                                ).hasRole("ADMIN")
 
+                                .requestMatchers(
+                                        HttpMethod.DELETE,
+                                        "/pjsofttech/library/user/*"
+                                ).hasRole("ADMIN")
+                                .requestMatchers(
+                                        HttpMethod.PATCH,
+                                        "/pjsofttech/library/user/*/status"
+                                ).hasAnyRole("ADMIN", "LIBRARIAN")
+
+                                .requestMatchers("/pjsofttech/library/user/**")
+                                .authenticated()
+                                .anyRequest().authenticated()
+                )
                 .addFilterBefore(jwtFilterChain, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }

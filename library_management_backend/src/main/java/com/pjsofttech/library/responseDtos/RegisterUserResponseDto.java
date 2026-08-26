@@ -12,7 +12,9 @@ public class RegisterUserResponseDto {
     private Long id;
     private String name;
     private String email;
+    private LocalDate dateOfBirth;
     private Role role;
     private LocalDate createdAt;
     private boolean active;
+
 }

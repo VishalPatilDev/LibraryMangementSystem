@@ -1,38 +1,127 @@
 package com.pjsofttech.library.controller;
 
-import com.pjsofttech.library.requestDtos.RegisterUserRequestDto;
+import com.pjsofttech.library.model.User;
+import com.pjsofttech.library.repository.UserRepository;
+import com.pjsofttech.library.requestDtos.*;
 import com.pjsofttech.library.service.UserService;
 import jakarta.validation.Valid;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.AuthenticatedPrincipal;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/pjsofttech/library/user")
 public class UserController {
     @Autowired
+    private UserRepository userRepository;
+    @Autowired
     private UserService userService;
+
+
+    // ADMIN / LIBRARIAN - GET ALL USERS
+    @PreAuthorize("hasAuthority('USER_READ')")
     @GetMapping()
     public ResponseEntity<?> fetchAllUsers(){
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userService.fetchUsers());
     }
 
+    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
     @GetMapping("{id}")
     public ResponseEntity<?> fetchUserById(@PathVariable Long id){
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(userService.fetchUserById(id));
     }
 
+    // ADMIN / LIBRARIAN - UPDATE USER
+    @PreAuthorize("hasAuthority('USER_UPDATE')")
     @PutMapping("{id}")
-    public ResponseEntity<?> updateUser(@PathVariable Long id, @Valid @RequestBody RegisterUserRequestDto registerUserRequestDto){
+    public ResponseEntity<?> updateUserById(@PathVariable Long id, @Valid @RequestBody UpdateUserRequestDto updateUserRequestDto){
         return ResponseEntity.status(HttpStatus.OK)
-                .body(userService.updateUserById(id,registerUserRequestDto));
+                .body(userService.updateUserById(id,updateUserRequestDto));
     }
+
+
+    @PutMapping("/changePassword/{id}")
+    public ResponseEntity<?> changePassword(@PathVariable Long id, @Valid @RequestBody ChangePasswordRequestDto changePasswordRequestDto){
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(userService.changePassword(id,changePasswordRequestDto));
+    }
+
+    // ADMIN ONLY - DELETE USER
+    @PreAuthorize("hasAuthority('USER_DELETE')")
     @DeleteMapping("{id}")
     public ResponseEntity<?> deleteUser(@PathVariable Long id){
         return ResponseEntity.status(HttpStatus.OK)
                 .body(userService.deleteUser(id));
+    }
+
+
+    // ADMIN - CHANGE ROLE
+    @PreAuthorize("hasAuthority('USER_MANAGE_ROLE')")
+    @PatchMapping("/{id}/role")
+    public ResponseEntity<?> updateUserRole(
+            @PathVariable Long id,
+            @Valid @RequestBody AdminRoleUpdateDto dto) {
+
+        return ResponseEntity.ok(
+                userService.updateUserRole(id, dto)
+        );
+    }
+    // ADMIN/LIBRARIAN - CHANGE STATUS
+    @PreAuthorize("hasAuthority('USER_MANAGE_STATUS')")
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<?> updateUserStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UserStatusUpdateDto dto) {
+
+        return ResponseEntity.ok(
+                userService.updateUserStatus(id, dto)
+        );
+    }
+
+
+    //********************************************//
+    //For Current LoggedIn User Operations//
+    //*********************************************//
+
+    // GET CURRENT LOGGED-IN USER
+    @GetMapping("/me")
+    public ResponseEntity<?> getCurrentUser(
+            Authentication authentication) {
+        String email = authentication.getName();
+        return ResponseEntity.ok(
+                userService.getCurrentUser(email)
+        );
+    }
+
+    //Update Current User
+    @PutMapping("/me")
+    public ResponseEntity<?> updateCurrentUser(Authentication authentication,RegisterUserRequestDto registerUserRequestDto){
+        String email = authentication.getName();
+        User loggedInUser = getUserByEmail(email);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(userService.updateCurrentUser(loggedInUser,registerUserRequestDto));
+    }
+
+    //Change Password Of Current User
+    @PutMapping("/me/changePassword")
+    public ResponseEntity<?> changePassword(Authentication authentication,@Valid @RequestBody ChangePasswordRequestDto changePasswordRequestDto){
+        String email = authentication.getName();
+        User loggedInUser = getUserByEmail(email);
+        return ResponseEntity.status(HttpStatus.OK)
+                .body(userService.changePassword(loggedInUser,changePasswordRequestDto));
+    }
+
+
+    //Helper Methods
+    private  User getUserByEmail(String email) {
+        return userRepository.findByEmail(email).orElseThrow(() -> new RuntimeException("User Not Found"));
     }
 }

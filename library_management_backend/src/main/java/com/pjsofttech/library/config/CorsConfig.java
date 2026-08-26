@@ -12,8 +12,7 @@ import java.util.List;
 @Configuration
 public class CorsConfig {
 
-    @Value("${frontend.url}")
-    private String frontendUrl;
+
 
     @Bean
     public CorsFilter corsFilter() {
