@@ -1,6 +1,6 @@
 package com.pjsofttech.library.security;
 
-import com.pjsofttech.library.service.UserDetailsServiceImpl;
+import com.pjsofttech.library.service.impl.UserDetailsServiceImpl;
 import com.pjsofttech.library.util.JwtUtil;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;

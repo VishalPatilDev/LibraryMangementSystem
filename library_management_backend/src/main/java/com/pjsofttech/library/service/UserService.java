@@ -1,17 +1,22 @@
 package com.pjsofttech.library.service;
 
+import com.pjsofttech.library.dto.request.*;
+import com.pjsofttech.library.model.Member;
+import com.pjsofttech.library.model.MemberStatus;
 import com.pjsofttech.library.model.Role;
 import com.pjsofttech.library.model.User;
+import com.pjsofttech.library.repository.MemberRepository;
 import com.pjsofttech.library.repository.UserRepository;
-import com.pjsofttech.library.requestDtos.*;
-import com.pjsofttech.library.responseDtos.RegisterUserResponseDto;
+import com.pjsofttech.library.dto.response.RegisterUserResponseDto;
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class UserService {
@@ -19,6 +24,8 @@ public class UserService {
     private UserRepository userRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private MemberRepository memberRepository;
 
     //Helper Methods
 
@@ -43,6 +50,7 @@ public class UserService {
                 .dateOfBirth(user.getDateOfBirth())
                 .role(user.getRole())
                 .active(user.isActive())
+                .createdAt(user.getCreatedAt())
                 .build();
     }
     private static List<RegisterUserResponseDto> listOfUsersToListOfResponseUsers(List<User> users){
@@ -57,14 +65,40 @@ public class UserService {
                         .build()
                 ).toList();
     }
+    private String generateMembershipNumber() {
+        String number;
+
+        do {
+            number = "MEM-" + UUID.randomUUID()
+                    .toString()
+                    .substring(0, 8)
+                    .toUpperCase();
+        } while (memberRepository.existsByMembershipNumber(number));
+
+        return number;
+    }
+
+
 
     //Actual Methods
+    @Transactional
     public RegisterUserResponseDto register(RegisterUserRequestDto registerUserRequestDto) {
         if (userRepository.existsByEmail(registerUserRequestDto.getEmail())) {
             throw new RuntimeException("Email already registered");
         }
         User user = userReqDto_to_User(registerUserRequestDto);
         userRepository.save(user);
+
+        Member member = Member.builder()
+                .phone(registerUserRequestDto.getPhone())
+                .address(registerUserRequestDto.getAddress())
+                .user(user)
+                .membershipNumber(generateMembershipNumber())
+                .membershipDate(LocalDate.now())
+                .membershipExpiryDate(LocalDate.now().plusYears(1))
+                .status(MemberStatus.ACTIVE)
+                .build();
+        memberRepository.save(member);
         return user_to_userResponseDto(user);
     }
 
@@ -152,17 +186,18 @@ public class UserService {
     }
 
     //Update Current User
-    public RegisterUserResponseDto updateCurrentUser(User loggedInUser, RegisterUserRequestDto registerUserRequestDto) {
+    public RegisterUserResponseDto updateCurrentUser(User loggedInUser, UpdateUserRequestDto updateUserRequestDto) {
         // Email is being changed
-        if (!loggedInUser.getEmail().equals(registerUserRequestDto.getEmail())
-                && userRepository.existsByEmail(registerUserRequestDto.getEmail())) {
+        if (!loggedInUser.getEmail().equals(updateUserRequestDto.getEmail())
+                && userRepository.existsByEmail(updateUserRequestDto.getEmail())) {
             throw new RuntimeException(
                     "Email already registered"
             );
         }
-        loggedInUser.setName(registerUserRequestDto.getName());
-        loggedInUser.setEmail(registerUserRequestDto.getEmail());
-        loggedInUser.setDateOfBirth(registerUserRequestDto.getDateOfBirth());
+        loggedInUser.setName(updateUserRequestDto.getName());
+        loggedInUser.setEmail(updateUserRequestDto.getEmail());
+        loggedInUser.setDateOfBirth(updateUserRequestDto.getDateOfBirth());
+        userRepository.save(loggedInUser);
         return user_to_userResponseDto(loggedInUser);
     }
 

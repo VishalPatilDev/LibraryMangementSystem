@@ -1,18 +1,15 @@
 package com.pjsofttech.library.controller;
 
+import com.pjsofttech.library.dto.request.*;
 import com.pjsofttech.library.model.User;
 import com.pjsofttech.library.repository.UserRepository;
-import com.pjsofttech.library.requestDtos.*;
 import com.pjsofttech.library.service.UserService;
 import jakarta.validation.Valid;
-import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.AuthenticatedPrincipal;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -95,6 +92,14 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<?> getCurrentUser(
             Authentication authentication) {
+        System.out.println("Authentication = " + authentication);
+
+        if (authentication != null) {
+            System.out.println("Principal = " + authentication.getPrincipal());
+            System.out.println("Name = " + authentication.getName());
+            System.out.println("Authorities = " + authentication.getAuthorities());
+            System.out.println("Authenticated = " + authentication.isAuthenticated());
+        }
         String email = authentication.getName();
         return ResponseEntity.ok(
                 userService.getCurrentUser(email)
@@ -103,11 +108,11 @@ public class UserController {
 
     //Update Current User
     @PutMapping("/me")
-    public ResponseEntity<?> updateCurrentUser(Authentication authentication,RegisterUserRequestDto registerUserRequestDto){
+    public ResponseEntity<?> updateCurrentUser(Authentication authentication, UpdateUserRequestDto updateUserRequestDto){
         String email = authentication.getName();
         User loggedInUser = getUserByEmail(email);
         return ResponseEntity.status(HttpStatus.OK)
-                .body(userService.updateCurrentUser(loggedInUser,registerUserRequestDto));
+                .body(userService.updateCurrentUser(loggedInUser,updateUserRequestDto));
     }
 
     //Change Password Of Current User

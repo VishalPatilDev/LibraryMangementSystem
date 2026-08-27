@@ -1,6 +1,6 @@
 package com.pjsofttech.library.security;
 
-import com.pjsofttech.library.service.UserDetailsServiceImpl;
+import com.pjsofttech.library.service.impl.UserDetailsServiceImpl;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -34,6 +34,13 @@ public class SecurityConfig {
                                         "/pjsofttech/library/register",
                                 "/pjsofttech/library/login")
                         .permitAll()
+                                .requestMatchers("/pjsofttech/library/user/**")
+                                .authenticated()
+                                .requestMatchers(
+                                        "/swagger-ui/**",
+                                        "/swagger-ui.html",
+                                        "/v3/api-docs/**"
+                                ).permitAll()
                                 .requestMatchers(
                                         HttpMethod.PATCH,
                                         "/pjsofttech/library/user/*/role"
@@ -48,8 +55,7 @@ public class SecurityConfig {
                                         "/pjsofttech/library/user/*/status"
                                 ).hasAnyRole("ADMIN", "LIBRARIAN")
 
-                                .requestMatchers("/pjsofttech/library/user/**")
-                                .authenticated()
+
                                 .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtFilterChain, UsernamePasswordAuthenticationFilter.class)
