@@ -25,13 +25,13 @@ public class MemberController {
 
     private final MemberService memberService;
 
-    @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
-    @Operation(summary = "Register a user as a library member (ADMIN/LIBRARIAN)")
-    public ResponseEntity<ApiResponse<?>> register(@Valid @RequestBody MemberRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.success("Member registered successfully", memberService.register(request)));
-    }
+//    @PostMapping
+//    @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")
+//    @Operation(summary = "Register a user as a library member (ADMIN/LIBRARIAN)")
+//    public ResponseEntity<ApiResponse<?>> register(@Valid @RequestBody MemberRequest request) {
+//        return ResponseEntity.status(HttpStatus.CREATED)
+//                .body(ApiResponse.success("Member registered successfully", memberService.register(request)));
+//    }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('ADMIN','LIBRARIAN')")

@@ -29,31 +29,31 @@ public class MemberServiceImpl implements MemberService {
     private final MemberRepository memberRepository;
     private final UserRepository userRepository;
 
-    @Override
-    @Transactional
-    public MemberResponse register(MemberRequest request) {
-        if (memberRepository.existsByUserId(request.getUserId())) {
-            throw new DuplicateResourceException("User is already a member");
-        }
-        User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new ResourceNotFoundException("User", request.getUserId()));
-
-        String membershipNumber = generateMembershipNumber();
-
-        Member member = Member.builder()
-                .user(user)
-                .membershipNumber(membershipNumber)
-                .phone(request.getPhone())
-                .address(request.getAddress())
-                .membershipDate(LocalDate.now())
-                .membershipExpiryDate(request.getMembershipExpiryDate())
-                .status(MemberStatus.ACTIVE)
-                .build();
-
-        Member saved = memberRepository.save(member);
-        log.info("Member registered: membershipNumber={}, userId={}", saved.getMembershipNumber(), user.getId());
-        return toResponse(saved);
-    }
+//    @Override
+//    @Transactional
+//    public MemberResponse register(MemberRequest request) {
+//        if (memberRepository.existsByUserId(request.getUserId())) {
+//            throw new DuplicateResourceException("User is already a member");
+//        }
+//        User user = userRepository.findById(request.getUserId())
+//                .orElseThrow(() -> new ResourceNotFoundException("User", request.getUserId()));
+//
+//        String membershipNumber = generateMembershipNumber();
+//
+//        Member member = Member.builder()
+//                .user(user)
+//                .membershipNumber(membershipNumber)
+//                .phone(request.getPhone())
+//                .address(request.getAddress())
+//                .membershipDate(LocalDate.now())
+//                .membershipExpiryDate(request.getMembershipExpiryDate())
+//                .status(MemberStatus.ACTIVE)
+//                .build();
+//
+//        Member saved = memberRepository.save(member);
+//        log.info("Member registered: membershipNumber={}, userId={}", saved.getMembershipNumber(), user.getId());
+//        return toResponse(saved);
+//    }
 
     @Override
     @Transactional(readOnly = true)

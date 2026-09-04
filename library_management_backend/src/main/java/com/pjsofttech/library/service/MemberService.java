@@ -7,7 +7,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
 public interface MemberService {
-    MemberResponse register(MemberRequest request);
+//    MemberResponse register(MemberRequest request);
     MemberResponse getById(Long id);
     MemberResponse getByUserId(Long userId);
     MemberResponse getByMembershipNumber(String membershipNumber);
